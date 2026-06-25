@@ -1,0 +1,73 @@
+﻿@model IEnumerable<doan3.Models.LichTapLai>
+
+@{
+    ViewData["Title"] = "Danh sách lịch tập lái";
+}
+
+<h1>Danh sách lịch tập lái</h1>
+
+@if (User.IsInRole("user"))
+{
+    <p>Lịch tập lái của bạn được hiển thị dưới đây.</p>
+}
+else
+{
+    <p>
+        <a asp-action="Create" class="btn btn-primary">Tạo lịch mới</a>
+    </p>
+}
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        Hiện tại không có lịch tập lái nào.
+    </div>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Học viên</th>
+                <th>Giáo viên</th>
+                <th>Xe tập lái</th>
+                <th>Thời gian bắt đầu</th>
+                <th>Thời gian kết thúc</th>
+                <th>Địa điểm</th>
+                <th>Nội dung</th>
+                <th>Ghi chú</th>
+                <th>Thao tác</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@Html.DisplayFor(modelItem => item.Hoso.Hocvien.Tenhocvien)</td>
+                    <td>@Html.DisplayFor(modelItem => item.Giaovien.Tengiaovien)</td>
+                    <td>@Html.DisplayFor(modelItem => item.Xe.Loaixe)</td>
+                    <td>@Html.DisplayFor(modelItem => item.Tgbatdau)</td>
+                    <td>@Html.DisplayFor(modelItem => item.Tgketthuc)</td>
+                    <td>@Html.DisplayFor(modelItem => item.Diadiem)</td>
+                    <td>@Html.DisplayFor(modelItem => item.Noidung)</td>
+                    <td>@Html.DisplayFor(modelItem => item.Ghichu)</td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@item.LichId" class="btn btn-sm btn-info">Chi tiết</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            $('.table').DataTable({
+                "language": {
+                    "url": "//cdn.datatables.net/plug-ins/1.10.21/i18n/Vietnamese.json"
+                }
+            });
+        });
+    </script>
+}

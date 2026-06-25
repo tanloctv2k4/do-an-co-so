@@ -1,0 +1,72 @@
+﻿@model doan3.ViewModel.ExamRegistrationViewModel
+
+<h2>Đăng ký lịch thi</h2>
+
+<style>
+    select.form-control {
+        width: 300px;
+        white-space: nowrap;
+    }
+
+    option {
+        white-space: nowrap;
+    }
+</style>
+
+@if (!string.IsNullOrEmpty(Model.RegistrationMessage))
+{
+    <div class="alert alert-info">@Model.RegistrationMessage</div>
+}
+
+<form asp-action="RegisterExam" method="get">
+    <div class="form-group">
+        <label for="selectedKyThiId">Chọn kỳ thi:</label>
+        <select name="selectedKyThiId" class="form-control" onchange="this.form.submit()">
+            <option value="">-- Chọn kỳ thi --</option>
+            @foreach (var kyThi in Model.AvailableKyThis)
+            {
+                @if (Model.SelectedKyThiId == kyThi.KythiId)
+                {
+                    <option value="@kyThi.KythiId" selected>
+                        @kyThi.Tenkythi
+                    </option>
+                }
+                else
+                {
+                    <option value="@kyThi.KythiId">
+                        @kyThi.Tenkythi
+                    </option>
+                }
+            }
+        </select>
+    </div>
+</form>
+
+@if (Model.SelectedKyThiId.HasValue && Model.AvailableExams.Any())
+{
+    <form asp-action="RegisterExam" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="HocVienId" value="@Model.HocVienId" />
+        <input type="hidden" name="UserId" value="@Model.UserId" />
+        <input type="hidden" name="SelectedKyThiId" value="@Model.SelectedKyThiId" />
+
+        <div class="form-group">
+            <label for="SelectedLichThiId">Chọn lịch thi:</label>
+            <select name="SelectedLichThiId" class="form-control" required>
+                <option value="">-- Chọn lịch thi --</option>
+                @foreach (var exam in Model.AvailableExams)
+                {
+                    <option value="@exam.LichthiId">
+                        @exam.Thoigianthi - @exam.Ghichu
+                    </option>
+                }
+            </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Đăng ký lịch thi</button>
+    </form>
+}
+else if (Model.SelectedKyThiId.HasValue)
+{
+    <p>Không có lịch thi phù hợp với kỳ thi bạn chọn.</p>
+}

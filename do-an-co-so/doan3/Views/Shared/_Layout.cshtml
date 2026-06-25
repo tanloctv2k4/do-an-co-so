@@ -1,0 +1,769 @@
+@using Microsoft.EntityFrameworkCore
+@inject doan3.Models.DacsGplxContext DbContext
+@{
+    Layout = null;
+
+    // Get the logged-in user's RoleId
+    int? roleId = null;
+    if (User.Identity?.IsAuthenticated ?? false)
+    {
+        var userIdClaim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (int.TryParse(userIdClaim, out int userId))
+        {
+            var user = await DbContext.Users
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.UserId == userId);
+            roleId = user?.RoleId;
+        }
+    }
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Driving School</title>
+
+    <!-- CDNs -->
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+
+
+    <!-- Custom styles -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/doan3.styles.css" asp-append-version="true" />
+
+    <style>
+        html, body {
+            height: 100%;
+            margin: 0;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .wrapper {
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh; /* Ensure the wrapper fills the viewport height */
+        }
+
+        .content-wrapper {
+            flex-grow: 1; /* Make the content wrapper grow to fill available space */
+        }
+
+        .main-footer {
+            flex-shrink: 0; /* Prevent the footer from shrinking */
+        }
+
+        .brand-link {
+            height: 3.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .brand-logo {
+            width: 30px;
+            height: 30px;
+            object-fit: contain;
+        }
+
+        .sidebar-mini.sidebar-collapse .brand-text {
+            display: none !important;
+        }
+
+        .sidebar-mini:not(.sidebar-collapse) .brand-text {
+            display: inline !important;
+        }
+
+        .user-menu .dropdown-menu {
+            right: 0;
+            left: auto;
+        }
+
+        /* Dark mode styles */
+        body.dark-mode {
+            background-color: #222222;
+            color: #f5f5f5;
+        }
+
+        .dark-mode .content-wrapper {
+            background-color: #222;
+        }
+
+        .dark-mode .card {
+            background-color: #2c2c2c;
+            color: #f5f5f5;
+            border-color: #444;
+        }
+
+        .dark-mode .card-header {
+            background-color: #333;
+            border-color: #444;
+        }
+
+        .dark-mode .table {
+            color: #f5f5f5;
+        }
+
+        .dark-mode .table-bordered,
+        .dark-mode .table-bordered th,
+        .dark-mode .table-bordered td {
+            border-color: #444;
+        }
+
+        .dark-mode .pagination .page-link {
+            background-color: #2c2c2c;
+            border-color: #444;
+            color: #f5f5f5;
+        }
+
+        .dark-mode .pagination .page-item.active .page-link {
+            background-color: #007bff;
+            border-color: #007bff;
+        }
+
+        .dark-mode .form-control {
+            background-color: #333;
+            border-color: #444;
+            color: #f5f5f5;
+        }
+
+        .dark-mode .input-group-text {
+            background-color: #444;
+            border-color: #555;
+            color: #f5f5f5;
+        }
+
+        .dark-mode .navbar-white {
+            background-color: #2c2c2c !important;
+        }
+
+        .dark-mode .navbar-light .navbar-nav .nav-link {
+            color: #f5f5f5;
+        }
+
+        .dark-mode .main-header {
+            border-color: #444;
+        }
+
+        .dark-mode .main-footer {
+            background-color: #2c2c2c;
+            border-color: #444;
+            color: #f5f5f5;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            width: auto;
+            flex-grow: 1;
+        }
+
+        .dark-mode-toggle {
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s;
+        }
+
+            .dark-mode-toggle:hover {
+                background-color: rgba(0, 0, 0, 0.1);
+            }
+
+        .dark-mode .dark-mode-toggle:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+
+        .dark-mode h1,
+        .dark-mode h2,
+        .dark-mode h3,
+        .dark-mode h4,
+        .dark-mode h5,
+        .dark-mode h6 {
+            color: #f5f5f5;
+        }
+
+        .dark-mode th,
+        .dark-mode td {
+            background-color: #333 !important;
+            color: #ffffff !important;
+            border-color: #555 !important;
+        }
+
+            .dark-mode td a,
+            .dark-mode td p,
+            .dark-mode td span {
+                color: #f5f5f5 !important;
+            }
+
+        .dark-mode table {
+            border-collapse: collapse;
+            border: 1px solid #666 !important;
+        }
+    </style>
+</head>
+<body class="hold-transition sidebar-mini layout-fixed">
+    <div class="wrapper">
+        <!-- Navbar -->
+        <nav class="main-header navbar navbar-expand navbar-white navbar-light">
+            <ul class="navbar-nav">
+                <li class="nav-item">
+                    <a href="#" id="toggleSidebar" class="nav-link">
+                        <i class="fas fa-bars"></i>
+                    </a>
+                </li>
+                @if (roleId == 1) // Admin
+                {
+                    <li class="nav-item"><a href="/Dashboard" class="nav-link"><i class="fas fa-chart-line me-1"></i> Dashboard</a></li>
+                    <li class="nav-item"><a href="/" class="nav-link"><i class="fas fa-home me-1"></i> Home</a></li>
+                    <li class="nav-item"><a href="/GiaoViens" class="nav-link"><i class="fas fa-chalkboard-teacher me-1"></i> Giáo viên</a></li>
+                    <li class="nav-item"><a href="/HocViens" class="nav-link"><i class="fas fa-users me-1"></i> Học viên</a></li>
+                }
+                else if (roleId == 2) // Giáo viên
+                {
+                    <li class="nav-item"><a href="/" class="nav-link"><i class="fas fa-home me-1"></i> Home</a></li>
+                    <li class="nav-item"><a href="/LichDay" class="nav-link"><i class="fas fa-calendar-alt me-1"></i> Lịch dạy</a></li>
+                }
+                else if (roleId == 3) // Học viên
+                {
+                    <li class="nav-item"><a href="/" class="nav-link"><i class="fas fa-home me-1"></i> Home</a></li>
+                    <li class="nav-item"><a href="/KhoaHocs" class="nav-link"><i class="fas fa-car me-1"></i> Khóa học</a></li>
+                    <li class="nav-item"><a href="/StudentLichHoc" class="nav-link"><i class="fas fa-calendar-alt me-1"></i> Lịch học</a></li>
+                }
+                else // Chưa đăng nhập
+                {
+                    <li class="nav-item"><a href="/" class="nav-link"><i class="fas fa-home me-1"></i> Home</a></li>
+                    <li class="nav-item"><a href="/KhoaHocs" class="nav-link"><i class="fas fa-car me-1"></i> Khóa học</a></li>
+                }
+            </ul>
+
+            <ul class="navbar-nav ml-auto">
+                <li class="nav-item">
+                    <div id="darkModeToggle" class="nav-link dark-mode-toggle" title="Toggle Dark Mode">
+                        <i class="fas fa-moon"></i>
+                    </div>
+                </li>
+                @if (User.Identity?.IsAuthenticated ?? false)
+                {
+                    <li class="nav-item dropdown user-menu">
+                        <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <i class="fas fa-user-circle me-1"></i>
+                            <span class="d-none d-md-inline">@User.Identity.Name</span>
+                        </a>
+                        <div class="dropdown-menu" aria-labelledby="userDropdown">
+                            <a class="dropdown-item" asp-controller="Account" asp-action="Profile">
+                                <i class="fas fa-user me-2"></i> Trang cá nhân
+                            </a>
+                            <a class="dropdown-item" asp-controller="Account" asp-action="EditProfile">
+                                <i class="fas fa-edit me-2"></i> Chỉnh sửa trang cá nhân
+                            </a>
+                            <a class="dropdown-item" asp-controller="Account" asp-action="ChangePassword">
+                                <i class="fas fa-key me-2"></i> Đổi mật khẩu
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <a class="dropdown-item" href="@Url.Action("SetCulture", "Culture", new { culture = "vi" })">
+                                <i class="fas fa-globe me-2"></i> Tiếng Việt
+                            </a>
+                            <a class="dropdown-item" href="@Url.Action("SetCulture", "Culture", new { culture = "en" })">
+                                <i class="fas fa-globe me-2"></i> English
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <form asp-controller="Account" asp-action="Logout" method="post">
+                                <button type="submit" class="dropdown-item text-danger">
+                                    <i class="fas fa-sign-out-alt me-2"></i> Đăng xuất
+                                </button>
+                            </form>
+                        </div>
+                    </li>
+                }
+                else
+                {
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Account" asp-action="Login">
+                            <i class="fas fa-sign-in-alt me-1"></i> Đăng nhập
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" asp-controller="Account" asp-action="Register">
+                            <i class="fas fa-user-plus me-1"></i> Đăng ký
+                        </a>
+                    </li>
+                }
+            </ul>
+        </nav>
+
+        <!-- Sidebar -->
+        <aside class="main-sidebar sidebar-dark-primary elevation-4">
+            <a href="/" class="brand-link d-flex align-items-center justify-content-center p-2">
+                <img src="~/img/content/logo.png" alt="Logo" class="brand-logo" style="height: 30px;">
+                <span class="brand-text font-weight-light ms-2">Driving School</span>
+            </a>
+
+            <div class="sidebar">
+                <nav class="mt-2">
+                    <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu">
+                        @if (roleId == 1) // Admin
+                        {
+                            <li class="nav-item">
+                                <a href="/Dashboard" class="nav-link">
+                                    <i class="nav-icon fas fa-chart-line"></i>
+                                    <p>Dashboard</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/" class="nav-link">
+                                    <i class="nav-icon fas fa-home"></i>
+                                    <p>Home</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/Users" class="nav-link">
+                                    <i class="nav-icon fas fa-user-shield"></i>
+                                    <p>Quản lý người dùng</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/GiaoViens" class="nav-link">
+                                    <i class="nav-icon fas fa-chalkboard-teacher"></i>
+                                    <p>Giáo viên</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/HocViens" class="nav-link">
+                                    <i class="nav-icon fas fa-users"></i>
+                                    <p>Học viên</p>
+                                </a>
+                            </li>
+                            <li class="nav-item has-treeview">
+                                <a href="#" class="nav-link">
+                                    <i class="nav-icon fas fa-money-check-alt"></i>
+                                    <p>
+                                        Thanh toán
+                                        <i class="fas fa-angle-left right"></i>
+                                    </p>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    <li class="nav-item">
+                                        <a href="/Payment/KhoaHoc" class="nav-link">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Khóa học</p>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a href="/Payment/Thi" class="nav-link">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Lệ phí thi</p>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/HoSoThiSinhs/Duyet" class="nav-link">
+                                    <i class="nav-icon fas fa-cogs"></i>
+                                    <p>Manage hồ sơ</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/Report" class="nav-link">
+                                    <i class="nav-icon fas fa-chart-bar"></i>
+                                    <p>Báo cáo & thống kê</p>
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="nav-link bg-danger border-0 w-100 text-left">
+                                        <i class="nav-icon fas fa-sign-out-alt"></i>
+                                        <p>Đăng xuất</p>
+                                    </button>
+                                </form>
+                            </li>
+                        }
+                        else if (roleId == 2) // Giáo viên
+                        {
+                            <li class="nav-item">
+                                <a href="/" class="nav-link">
+                                    <i class="nav-icon fas fa-home"></i>
+                                    <p>Home</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/LichDay" class="nav-link">
+                                    <i class="nav-icon fas fa-calendar-alt"></i>
+                                    <p>Lịch dạy</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/LopHocs/Index" class="nav-link">
+                                    <i class="nav-icon fas fa-school"></i>
+                                    <p>Quản lý lớp học</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="nav-link bg-danger border-0 w-100 text-left">
+                                        <i class="nav-icon fas fa-sign-out-alt"></i>
+                                        <p>Đăng xuất</p>
+                                    </button>
+                                </form>
+                            </li>
+                        }
+                        else if (roleId == 3) // Học viên
+                        {
+                            <li class="nav-item">
+                                <a href="/" class="nav-link">
+                                    <i class="nav-icon fas fa-home"></i>
+                                    <p>Home</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/HoSoThiSinhs/MyHoSo" class="nav-link">
+                                    <i class="nav-icon fas fa-id-card"></i>
+                                    <p>Hồ sơ của tôi</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/StudentLichHoc" class="nav-link">
+                                    <i class="nav-icon fas fa-calendar-alt"></i>
+                                    <p>Lịch học</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/KhoaHocs" class="nav-link">
+                                    <i class="nav-icon fas fa-car"></i>
+                                    <p>Khóa học</p>
+                                </a>
+                            </li>
+                            <!-- Dropdown menu Thi -->
+                            <li class="nav-item has-treeview">
+                                <a href="#" class="nav-link">
+                                    <i class="nav-icon fas fa-clipboard-check"></i>
+                                    <p>
+                                        Thi
+                                        <i class="fas fa-angle-left right"></i>
+                                    </p>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    <li class="nav-item">
+                                        <a href="/ExamRegistration/RegisterExam" class="nav-link">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Đăng ký lịch thi</p>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a href="/ExamRegistration/MyExamSchedule" class="nav-link">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Lịch thi của tôi</p>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                            <li class="nav-item has-treeview">
+                                <a href="#" class="nav-link">
+                                    <i class="nav-icon fas fa-clipboard-check"></i>
+                                    <p>
+                                        Lịch tập lái
+                                        <i class="fas fa-angle-left right"></i>
+                                    </p>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    <li class="nav-item">
+                                        <a href="/LichTapLais/Create" class="nav-link">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Đăng ký lịch tập lái</p>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a href="/LichTapLais" class="nav-link">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Lịch tập lái của tôi</p>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                            <li class="nav-item has-treeview">
+                                <a href="#" class="nav-link">
+                                    <i class="nav-icon fas fa-money-check-alt"></i>
+                                    <p>
+                                        Thanh toán
+                                        <i class="fas fa-angle-left right"></i>
+                                    </p>
+                                </a>
+                                <ul class="nav nav-treeview">
+                                    <li class="nav-item">
+                                        <a href="/Payment/UserKhoaHoc" class="nav-link">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Thanh toán khóa học</p>
+                                        </a>
+                                    </li>
+                                    <li class="nav-item">
+                                        <a href="/Payment/UserThi" class="nav-link">
+                                            <i class="far fa-circle nav-icon"></i>
+                                            <p>Thanh toán lệ phí thi</p>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/PhanHoi" class="nav-link">
+                                    <i class="nav-icon fas fa-comment"></i>
+                                    <p>Phản hồi</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    <button type="submit" class="nav-link bg-danger border-0 w-100 text-left">
+                                        <i class="nav-icon fas fa-sign-out-alt"></i>
+                                        <p>Đăng xuất</p>
+                                    </button>
+                                </form>
+                            </li>
+                        }
+                        else // Chưa đăng nhập
+                        {
+                            <li class="nav-item">
+                                <a href="/" class="nav-link">
+                                    <i class="nav-icon fas fa-home"></i>
+                                    <p>Home</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/KhoaHocs" class="nav-link">
+                                    <i class="nav-icon fas fa-car"></i>
+                                    <p>Khóa học</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/Account/Login" class="nav-link">
+                                    <i class="nav-icon fas fa-sign-in-alt"></i>
+                                    <p>Đăng nhập</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="/Account/Register" class="nav-link">
+                                    <i class="nav-icon fas fa-user-plus"></i>
+                                    <p>Đăng ký</p>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+
+        <!-- Content Wrapper -->
+        <div class="content-wrapper">
+            <section class="content">
+                <div class="container-fluid mt-3">
+                    @RenderBody()
+                </div>
+            </section>
+        </div>
+
+        <!-- Footer -->
+        <footer class="main-footer py-3 text-white">
+            <div class="container">
+                <div class="row g-3">
+                    <!-- Branding Section -->
+                    <div class="col-md-4 text-center text-md-start">
+                        <h4 class="fw-bold mb-2">
+                            <img src="~/img/content/logo.png" alt="Logo" style="height: 24px; width: auto; margin-right: 8px;">
+                            Driving School
+                        </h4>
+                        <p class="text-muted small">
+                            Học lái xe an toàn và chuyên nghiệp với đội ngũ giảng viên giàu kinh nghiệm.
+                        </p>
+                    </div>
+
+                    <!-- Quick Links Section -->
+                    <div class="col-md-4 text-center">
+                        <h5 class="fw-bold mb-2">Liên Kết Nhanh</h5>
+                        <ul class="list-unstyled">
+                            <li class="mb-1">
+                                <a asp-controller="Courses" asp-action="Index" class="text-white text-decoration-none footer-link">
+                                    <i class="fas fa-car me-1"></i> Khóa Học
+                                </a>
+                            </li>
+                            <li class="mb-1">
+                                <a asp-controller="Instructors" asp-action="Index" class="text-white text-decoration-none footer-link">
+                                    <i class="fas fa-user-tie me-1"></i> Giảng Viên
+                                </a>
+                            </li>
+                            <li>
+                                <a asp-controller="Home" asp-action="Privacy" class="text-white text-decoration-none footer-link">
+                                    <i class="fas fa-shield-alt me-1"></i> Chính Sách Bảo Mật
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Contact Info and Social Media Section -->
+                    <div class="col-md-4 text-center text-md-end">
+                        <h5 class="fw-bold mb-2">Liên Hệ</h5>
+                        <p class="mb-1 small">
+                            <i class="fas fa-envelope me-2"></i> <a href="mailto:support@drivingschool.com" class="text-white text-decoration-none footer-link">support@drivingschool.com</a>
+                        </p>
+                        <p class="mb-2 small">
+                            <i class="fas fa-phone me-2"></i> <a href="tel:+84234567890" class="text-white text-decoration-none footer-link">+84 234 567 890</a>
+                        </p>
+                        <div class="social-icons">
+                            <a href="https://zalo.me" target="_blank" class="text-white me-3 footer-icon">
+                                <img src="~/img/contact/zalo.png"
+                                     alt="Zalo"
+                                     style="width: 24px; height: 24px; transition: filter 0.3s ease;"
+                                     onmouseover="this.style.filter='hue-rotate(200deg) saturate(200%) brightness(0.5)'"
+                                     onmouseout="this.style.filter='none'">
+                            </a>
+                            <a href="https://facebook.com" target="_blank" class="text-white me-3 footer-icon">
+                                <i class="fab fa-facebook-f"></i>
+                            </a>
+                            <a href="https://youtube.com" target="_blank" class="text-white me-3 footer-icon">
+                                <i class="fab fa-youtube"></i>
+                            </a>
+                            <a href="https://instagram.com" target="_blank" class="text-white footer-icon">
+                                <i class="fab fa-instagram"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Copyright Section -->
+                <div class="text-center mt-3 pt-3 border-top border-secondary">
+                    <p class="mb-0 small">
+                        <i class="fas fa-copyright me-1"></i> 2025 - Driving School. All Rights Reserved.
+                    </p>
+                </div>
+            </div>
+
+            <style>
+                .main-footer {
+                    background: linear-gradient(135deg, #1a1a1a 0%, #2c3e50 100%);
+                    color: #fff;
+                    width: 100%;
+                    display: flex;
+                    flex-direction: column;
+                    width: auto;
+                    flex-grow: 1;
+                }
+
+                    .main-footer .footer-link {
+                        transition: color 0.3s ease;
+                        font-size: 0.85rem;
+                    }
+
+                        .main-footer .footer-link:hover {
+                            color: #00b7ff !important;
+                            text-decoration: none;
+                        }
+
+                    .main-footer .footer-icon {
+                        font-size: 1.2rem;
+                        transition: transform 0.3s ease, color 0.3s ease;
+                    }
+
+                        .main-footer .footer-icon:hover {
+                            transform: scale(1.2);
+                            color: #00b7ff !important;
+                        }
+
+                    .main-footer .social-icons a {
+                        text-decoration: none;
+                    }
+
+                    .main-footer p, .main-footer h4, .main-footer h5 {
+                        margin-bottom: 0.5rem;
+                    }
+
+                    .main-footer h4 {
+                        font-size: 1.3rem;
+                    }
+
+                    .main-footer h5 {
+                        font-size: 1rem;
+                        letter-spacing: 1px;
+                    }
+
+                    .main-footer .border-top {
+                        border-color: rgba(255, 255, 255, 0.1) !important;
+                    }
+
+                /* Dark Mode Adjustments */
+                .dark-mode .main-footer {
+                    background: linear-gradient(135deg, #0d0d0d 0%, #1a252f 100%);
+                }
+
+                .main-footer .social-icons {
+                    justify-content: center;
+                    display: flex;
+                }
+            </style>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/js/adminlte.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/toastr.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script>
+        $(document).ready(function () {
+            // Check localStorage for sidebar state
+            var isSidebarCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+            if (isSidebarCollapsed) {
+                $('body').addClass('sidebar-collapse');
+            }
+
+            // Toggle sidebar and save state
+            $("#toggleSidebar").click(function (e) {
+                e.preventDefault();
+                $("body").toggleClass("sidebar-collapse");
+                localStorage.setItem('sidebarCollapsed', $("body").hasClass("sidebar-collapse"));
+            });
+
+            // Enable Bootstrap dropdowns
+            $('.dropdown-toggle').dropdown();
+
+            // Dark Mode Implementation
+            function initDarkMode() {
+                var isDarkMode = localStorage.getItem('darkMode') === 'true';
+                if (isDarkMode) {
+                    $('body').addClass('dark-mode');
+                    $('#darkModeToggle i').removeClass('fa-moon').addClass('fa-sun');
+                }
+
+                        $('#darkModeToggle').click(function() {
+                            $('body').toggleClass('dark-mode');
+                            var isDark = $('body').hasClass('dark-mode');
+                            $('#darkModeToggle i').toggleClass('fa-moon fa-sun');
+                            localStorage.setItem('darkMode', isDark);
+                        });
+
+            }
+
+            initDarkMode();
+        });
+    </script>
+
+    <script src="https://app.tudongchat.com/js/chatbox.js"></script>
+    <script>
+        const tudong_chatbox = new TuDongChat('KAzawNdt6a0NnSlwTnBNH')
+        tudong_chatbox.initial()
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
